@@ -1,0 +1,522 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Incident Details | CyberGuard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <span class="brand-icon">⬡</span>
+            <div>
+                <h2>CYBERGUARD</h2>
+                <small>SECURITY OPERATIONS</small>
+            </div>
+        </div>
+
+        <p class="menu-label">WORKSPACE</p>
+
+        <nav>
+            <a href="/" class="nav-link">▦ Dashboard</a>
+            <a href="/#incidents" class="nav-link active">◈ Incidents</a>
+            <a href="/#reports" class="nav-link">▤ Reports</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            Local Detection System
+            <small>System Online</small>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <p class="eyebrow">INCIDENT MANAGEMENT / DETAILS</p>
+                <h1>Incident #{{ incident['incident_id'] }}</h1>
+            </div>
+
+            <a href="/" class="back-button">
+                ← Back to Dashboard
+            </a>
+
+            <a href="{{ url_for('edit_incident', incident_id=incident['incident_id']) }}"
+               class="update-button">
+                ✎ Edit Incident
+            </a>
+
+            {% if incident['incident_source'] == 'Manual' %}
+
+                <form method="POST"
+                      action="{{ url_for('generate_manual_ai', incident_id=incident['incident_id']) }}">
+
+                    <button type="submit" class="update-button">
+                        {% if incident['ai_analysis'] %}
+                            Regenerate AI Analysis
+                        {% else %}
+                            Generate AI Analysis
+                        {% endif %}
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+        </header>
+        <section class="panel status-progress-panel">
+
+    <p class="eyebrow">INCIDENT WORKFLOW</p>
+    <h2>Investigation Progress</h2>
+
+    <div class="status-progress">
+
+        <div class="progress-step {% if incident['status'] in ['Open', 'Investigating', 'Resolved'] %}active{% endif %}">
+            <span class="progress-circle">1</span>
+            <span>Open</span>
+        </div>
+
+        <div class="progress-line {% if incident['status'] in ['Investigating', 'Resolved'] %}completed{% endif %}"></div>
+
+        <div class="progress-step {% if incident['status'] in ['Investigating', 'Resolved'] %}active{% endif %}">
+            <span class="progress-circle">2</span>
+            <span>Investigating</span>
+        </div>
+
+        <div class="progress-line {% if incident['status'] == 'Resolved' %}completed{% endif %}"></div>
+
+        <div class="progress-step {% if incident['status'] == 'Resolved' %}active{% endif %}">
+            <span class="progress-circle">3</span>
+            <span>Resolved</span>
+        </div>
+
+    </div>
+
+    <p class="muted-text">
+        Current Status: <strong>{{ incident['status'] }}</strong>
+    </p>
+
+</section>
+
+
+        <section class="welcome">
+            <div>
+                <p class="eyebrow">SECURITY ALERT</p>
+                <h2>Incident Investigation</h2>
+                <p>Review detection evidence and AI-generated analysis.</p>
+            </div>
+
+            <div class="welcome-icon">⌘</div>
+        </section>
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <p>ML PREDICTION</p>
+                <h2>{{ incident['rf_prediction'] }}</h2>
+                <span>Random Forest result</span>
+            </div>
+
+            <div class="stat-card">
+                <p>ATTACK SCORE</p>
+                <h2>
+                    {% if incident['attack_probability'] is not none %}
+                        {{ "%.2f"|format(incident['attack_probability']) }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </h2>
+                <span>Estimated model score</span>
+            </div>
+
+            <div class="stat-card">
+                <p>PRIORITY</p>
+                <h2>{{ incident['severity'] }}</h2>
+                <span>System-assigned priority category</span>
+            </div>
+
+            <div class="stat-card">
+                <p>STATUS</p>
+                <h2>{{ incident['status'] }}</h2>
+                <span>Current investigation status</span>
+            </div>
+
+        </section>
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">INCIDENT MANAGEMENT</p>
+                    <h2>Update Incident</h2>
+                </div>
+            </div>
+
+            <form
+                action="{{ url_for('update_incident', incident_id=incident['incident_id']) }}"
+                method="POST"
+                class="incident-form"
+            >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label for="status">Incident Status</label>
+
+                <select name="status" id="status" required>
+
+                    <option value="Open"
+                        {% if incident['status'] == 'Open' %}selected{% endif %}>
+                        Open
+                    </option>
+
+                    <option value="Investigating"
+                        {% if incident['status'] == 'Investigating' %}selected{% endif %}>
+                        Investigating
+                    </option>
+
+                    <option value="Resolved"
+                        {% if incident['status'] == 'Resolved' %}selected{% endif %}>
+                        Resolved
+                    </option>
+
+                </select>
+
+                <label for="note">Investigation Notes</label>
+
+                <textarea
+                    name="note"
+                    id="note"
+                    rows="5"
+                    placeholder="Enter your investigation findings..."
+                    minlength="3"
+                    required
+                ></textarea>
+
+                <button type="submit" class="update-button">
+                    Save Incident Update
+                </button>
+
+            </form>
+
+        </section>
+
+<section class="panel analyst-assignment-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">INCIDENT OWNERSHIP</p>
+            <h2>Analyst Assignment</h2>
+        </div>
+    </div>
+
+    <div class="analyst-assignment-content">
+
+        <div class="assigned-analyst-display">
+            <span>Currently Assigned To</span>
+            <strong>
+                {{ incident['assigned_analyst'] or 'Unassigned' }}
+            </strong>
+        </div>
+
+        <form action="{{ url_for('assign_analyst', incident_id=incident['incident_id']) }}"
+              method="POST"
+              class="analyst-assignment-form">
+
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="assigned_analyst">Assign Analyst</label>
+
+                <input
+                    type="text"
+                    id="assigned_analyst"
+                    name="assigned_analyst"
+                    value="{{ incident['assigned_analyst'] or '' if incident['assigned_analyst'] != 'Unassigned' else '' }}"
+                    placeholder="Enter analyst name"
+                    maxlength="100"
+                >
+            </div>
+
+            <button type="submit" class="refresh-ai-btn">
+                Save Assignment
+            </button>
+
+        </form>
+
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">DETECTION INFORMATION</p>
+            <h2>Incident Overview</h2>
+        </div>
+    </div>
+
+    <div class="details-grid">
+
+        <div class="detail-item">
+            <span>Incident Title</span>
+            <strong>{{ incident['incident_title'] or 'N/A' }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Incident Source</span>
+            <strong>{{ incident['incident_source'] or 'ML' }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Incident Category</span>
+            <strong>{{ incident['incident_category'] or 'N/A' }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Alert ID</span>
+            <strong>{{ incident['alert_id'] or 'N/A' }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Capture Source</span>
+            <strong>
+                {% if incident['incident_source'] == 'Manual' %}
+                    Manual Entry
+                {% else %}
+                    {{ incident['capture'] or 'N/A' }}
+                {% endif %}
+            </strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Source IP</span>
+            <strong>{{ incident['source_ip'] or 'N/A' }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Destination IP</span>
+            <strong>{{ incident['destination_ip'] or 'N/A' }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Destination Port</span>
+            <strong>{{ incident['destination_port'] or 'N/A' }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Priority Score</span>
+            <strong>{{ incident['priority_score'] }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Created At</span>
+            <strong>{{ incident['created_at'] }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Last Updated</span>
+            <strong>{{ incident['updated_at'] }}</strong>
+        </div>
+
+    </div>
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">INCIDENT DESCRIPTION</p>
+            <h2>Description</h2>
+        </div>
+    </div>
+
+    <div class="ai-analysis">
+        {{ incident['description'] or 'No incident description available.' }}
+    </div>
+
+    <div class="panel-heading ai-report-heading">
+    <div>
+        <p class="eyebrow">AI-POWERED INVESTIGATION</p>
+        <h2>AI Investigation Report</h2>
+        <p class="panel-subtitle">
+            AI-assisted security assessment based on the available incident data.
+        </p>
+    </div>
+</div>
+
+{% if incident['incident_source'] == 'Manual' %}
+
+    <form action="{{ url_for('generate_manual_ai', incident_id=incident['incident_id']) }}"
+          method="POST"
+          class="ai-regenerate-form">
+
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit" class="refresh-ai-btn">
+            ↻ Regenerate AI Report
+        </button>
+
+    </form>
+
+{% endif %}
+
+<div class="ai-report-container">
+
+    {% if incident['ai_analysis'] %}
+
+        <div class="ai-report-status">
+            <span class="ai-status-indicator completed">
+                REPORT AVAILABLE
+            </span>
+        </div>
+
+        <div class="ai-analysis">
+            {{ formatted_ai_analysis }}
+        </div>
+
+    {% else %}
+
+        <div class="ai-report-empty">
+
+            <p class="eyebrow">NO AI REPORT AVAILABLE</p>
+
+            <p>
+                An AI investigation report has not yet been generated
+                for this incident.
+            </p>
+
+            {% if incident['incident_source'] == 'Manual' %}
+
+                <form action="{{ url_for('generate_manual_ai', incident_id=incident['incident_id']) }}"
+                      method="POST">
+
+                    <button type="submit" class="refresh-ai-btn">
+                        Generate AI Investigation
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <p>
+                    AI analysis for this incident is available through
+                    the existing detection analysis pipeline.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+</div>
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">DETECTION EVIDENCE</p>
+            <h2>Evidence</h2>
+        </div>
+    </div>
+
+    <div class="ai-analysis">
+        {{ incident['detection_evidence'] or 'No detection evidence available.' }}
+    </div>
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">RECOMMENDED RESPONSE</p>
+            <h2>Recommended Action</h2>
+        </div>
+    </div>
+
+    <div class="ai-analysis">
+        {{ incident['recommended_action'] or 'No recommended action available.' }}
+    </div>
+
+</section>
+
+
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">GENERATIVE AI</p>
+                    <h2>AI-Generated Incident Analysis</h2>
+                </div>
+            </div>
+
+            <div class="ai-analysis">
+                {{ incident['ai_analysis'] or 'No AI analysis available.' }}
+            </div>
+
+            <p class="analysis-disclaimer">
+                AI-generated analysis is advisory. Verify all findings
+                using detection evidence and human investigation.
+            </p>
+
+        </section>
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">INVESTIGATION RECORD</p>
+                    <h2>Investigation Notes</h2>
+                </div>
+            </div>
+
+            <div class="ai-analysis">
+                {{ incident['investigation_notes'] or 'No investigation notes added yet.' }}
+            </div>
+
+        </section>
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">AUDIT TRAIL</p>
+                    <h2>Incident History</h2>
+                </div>
+            </div>
+
+            {% if history %}
+
+                {% for item in history %}
+
+                    <div class="history-item">
+                        <strong>
+                            {{ item['old_status'] }} → {{ item['new_status'] }}
+                        </strong>
+
+                        <p>{{ item['note'] or 'No note provided.' }}</p>
+                        <small>{{ item['changed_at'] }}</small>
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="muted-text">No status changes recorded yet.</p>
+
+            {% endif %}
+
+        </section>
+
+        <footer>
+            AI-Assisted Log Anomaly Detector
+            <span>INCIDENT INVESTIGATION</span>
+        </footer>
+
+    </main>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

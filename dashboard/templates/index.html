@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberGuard | Security Operations Center</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-icon">⬡</span>
+            <div>
+                <h2>CYBERGUARD</h2>
+                <small>SECURITY OPERATIONS</small>
+            </div>
+        </div>
+
+        <p class="menu-label">WORKSPACE</p>
+
+        <nav>
+            <a href="/" class="nav-link active">▦ Dashboard</a>
+            <a href="#incidents" class="nav-link">◈ Incidents</a>
+            <a href="#reports" class="nav-link">▤ Reports</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            Local Detection System
+            <small>System Online</small>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">SECURITY OPERATIONS CENTER / OVERVIEW</p>
+                <h1>Security Dashboard</h1>
+            </div>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                LOCAL SYSTEM ACTIVE
+            </div>
+        </header>
+
+        <section class="welcome">
+            <div>
+                <p class="eyebrow">THREAT MONITORING</p>
+                <h2>Security Intelligence Overview</h2>
+                <p>Monitor detected alerts, investigate suspicious activity and manage incidents.</p>
+            </div>
+            <div class="welcome-icon">⌘</div>
+        </section>
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <p>TOTAL INCIDENTS</p>
+                <h2>{{ total }}</h2>
+                <span>Imported alerts</span>
+            </div>
+
+            <div class="stat-card">
+                <p>OPEN INCIDENTS</p>
+                <h2>{{ open_count }}</h2>
+                <span>Awaiting investigation</span>
+            </div>
+
+            <div class="stat-card">
+                <p>INVESTIGATING</p>
+                <h2>{{ investigating_count }}</h2>
+                <span>Under review</span>
+            </div>
+
+            <div class="stat-card">
+                <p>RESOLVED</p>
+                <h2>{{ resolved_count }}</h2>
+                <span>Marked as resolved</span>
+            </div>
+            <div class="stat-card high-severity-card">
+    <p>HIGH SEVERITY</p>
+    <h2>{{ high_count }}</h2>
+    <span>Requiring priority attention</span>
+</div>
+
+        </section>
+
+        <section class="charts-grid">
+
+    <div class="panel chart-panel">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">INCIDENT MANAGEMENT</p>
+                <h2>Incident Status Distribution</h2>
+            </div>
+        </div>
+
+        <div id="statusChart" class="chart-list"></div>
+    </div>
+
+    <div class="panel chart-panel">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">MACHINE LEARNING</p>
+                <h2>ML Prediction Distribution</h2>
+            </div>
+        </div>
+
+        <div id="predictionChart" class="chart-list"></div>
+    </div>
+
+</section>
+<section class="panel analytics-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">INCIDENT INTELLIGENCE</p>
+            <h2>Detailed Incident Analytics</h2>
+        </div>
+    </div>
+
+    <div class="analytics-grid">
+
+        <div class="analytics-card">
+            <p>AVERAGE RF ATTACK SCORE</p>
+            <h2>
+                {% if average_attack_score is not none %}
+                    {{ average_attack_score }}%
+                {% else %}
+                    N/A
+                {% endif %}
+            </h2>
+            <span>Model-estimated score, not calibrated confidence</span>
+        </div>
+
+        <div class="analytics-card">
+            <p>AVERAGE TRIAGE PRIORITY</p>
+            <h2>
+                {% if average_priority_score is not none %}
+                    {{ average_priority_score }}
+                {% else %}
+                    N/A
+                {% endif %}
+            </h2>
+            <span>Investigation-priority score</span>
+        </div>
+
+        <div class="analytics-card">
+            <p>RESOLUTION RATE</p>
+            <h2>{{ resolution_rate }}%</h2>
+            <span>All incidents marked resolved</span>
+        </div>
+
+        <div class="analytics-card severity-card">
+    <p>SEVERITY DISTRIBUTION</p>
+
+    {% for severity in ['HIGH', 'MEDIUM', 'LOW'] %}
+
+        {% set count = severity_counts.get(severity, 0) %}
+
+        <div class="severity-item">
+
+            <div class="severity-line">
+    <span>{{ severity }}</span>
+
+    <strong>
+        {{ count }}
+        <small>
+            ({{ "%.1f"|format((count / total * 100) if total > 0 else 0) }}%)
+        </small>
+    </strong>
+</div>
+
+            <div class="severity-bar">
+                <div
+                    class="severity-fill severity-{{ severity|lower }}"
+                    style="width: {{ (count / total * 100) if total > 0 else 0 }}%;">
+                </div>
+            </div>
+
+        </div>
+
+    {% endfor %}
+
+</div>
+
+    </div>
+
+</section>
+<section class="panel sla-overview-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">RESPONSE PERFORMANCE</p>
+            <h2>SLA Overview</h2>
+        </div>
+    </div>
+
+    <div class="analytics-grid">
+
+        <div class="analytics-card">
+            <p>WITHIN SLA</p>
+            <h2 id="slaWithinCount">0</h2>
+            <span>Active incidents within response targets</span>
+        </div>
+
+        <div class="analytics-card">
+            <p>SLA BREACHED</p>
+            <h2 id="slaBreachedCount">0</h2>
+            <span>Active incidents past response targets</span>
+        </div>
+
+        <div class="analytics-card">
+            <p>SLA COMPLIANCE RATE</p>
+            <h2 id="slaComplianceRate">0%</h2>
+            <span>Percentage of active incidents within SLA</span>
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">INCIDENT MONITORING</p>
+            <h2>Incident Activity Over Time</h2>
+        </div>
+    </div>
+
+    <div class="trend-chart">
+
+        {% if trend_data %}
+
+            {% for item in trend_data %}
+
+                <div class="trend-row">
+
+                    <div class="trend-info">
+                        <span>{{ item.date }}</span>
+                        <strong>{{ item.count }}</strong>
+                    </div>
+
+                    <div class="chart-track">
+                        <div
+                            class="chart-fill"
+                            style="width: {{ item.width }}%;">
+                        </div>
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="muted-text">
+                No incident trend data available.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+<section class="panel model-performance-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">MACHINE LEARNING EVALUATION</p>
+            <h2>Detection Model Performance</h2>
+        </div>
+    </div>
+
+    {% if model_evaluation %}
+
+        {% for model in model_evaluation %}
+
+            <div class="model-result">
+
+                <h3>{{ model.model }}</h3>
+
+                <div class="analytics-grid">
+
+                    <div class="analytics-card">
+                        <p>ACCURACY</p>
+                        <h2>{{ (model.accuracy * 100)|round(2) }}%</h2>
+                    </div>
+
+                    <div class="analytics-card">
+                        <p>PRECISION</p>
+                        <h2>{{ (model.precision * 100)|round(2) }}%</h2>
+                    </div>
+
+                    <div class="analytics-card">
+                        <p>RECALL</p>
+                        <h2>{{ (model.recall * 100)|round(2) }}%</h2>
+                    </div>
+
+                    <div class="analytics-card">
+                        <p>F1-SCORE</p>
+                        <h2>{{ (model.f1_score * 100)|round(2) }}%</h2>
+                    </div>
+
+                </div>
+
+                <h4>Confusion Matrix</h4>
+
+                <div class="confusion-matrix">
+
+                    <div class="matrix-cell">
+                        <span>TRUE NEGATIVES</span>
+                        <strong>{{ model.tn }}</strong>
+                    </div>
+
+                    <div class="matrix-cell">
+                        <span>FALSE POSITIVES</span>
+                        <strong>{{ model.fp }}</strong>
+                    </div>
+
+                    <div class="matrix-cell">
+                        <span>FALSE NEGATIVES</span>
+                        <strong>{{ model.fn }}</strong>
+                    </div>
+
+                    <div class="matrix-cell">
+                        <span>TRUE POSITIVES</span>
+                        <strong>{{ model.tp }}</strong>
+                    </div>
+
+                </div>
+
+                <div class="model-fpr">
+                    False Positive Rate:
+                    <strong>{{ (model.false_positive_rate * 100)|round(2) }}%</strong>
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p class="muted-text">
+            Model evaluation results are not available.
+        </p>
+
+    {% endif %}
+
+</section>
+<section class="panel genai-panel">
+
+    <div class="panel-heading genai-panel-heading">
+    <div>
+        <p class="eyebrow">AI-POWERED THREAT INTELLIGENCE</p>
+        <h2>AI Incident Analysis</h2>
+    </div>
+    <div class="ai-refresh-status">
+
+    <p class="eyebrow">AI PROCESS STATUS</p>
+
+    <p class="ai-status-message">
+        {{ ai_refresh_status.message }}
+    </p>
+
+    {% if ai_refresh_status.status == "Running" %}
+        <span class="ai-status-indicator running">
+            ANALYSIS RUNNING
+        </span>
+
+    {% elif ai_refresh_status.status == "Completed" %}
+        <span class="ai-status-indicator completed">
+            ANALYSIS COMPLETED
+        </span>
+
+    {% elif ai_refresh_status.status == "Failed" %}
+        <span class="ai-status-indicator failed">
+            ANALYSIS FAILED
+        </span>
+
+    {% else %}
+        <span class="ai-status-indicator idle">
+            IDLE
+        </span>
+    {% endif %}
+
+</div>
+
+    <form action="{{ url_for('refresh_ai_analysis') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="refresh-ai-btn">
+        ↻ Refresh AI Analysis
+    </button>
+</form>
+</div>
+
+    {% if genai_analysis %}
+
+        {% for item in genai_analysis %}
+
+            <div class="genai-result">
+
+                <div class="genai-header">
+                    <div>
+                        <p class="eyebrow">AI ANALYSIS {{ loop.index }}</p>
+                        <h3>{{ item.capture }}</h3>
+                    </div>
+                </div>
+
+                <div class="genai-metrics">
+
+                    <div class="analytics-card">
+                        <p>RF PREDICTION</p>
+                        <h2>{{ item.prediction }}</h2>
+                    </div>
+
+                    <div class="analytics-card">
+                        <p>ATTACK PROBABILITY</p>
+                        <h2>{{ (item.attack_probability|float * 100)|round(1) }}%</h2>
+                    </div>
+
+                    <div class="analytics-card">
+                        <p>SYSTEM SEVERITY</p>
+                        <h2>{{ item.severity }}</h2>
+                    </div>
+
+                    <div class="analytics-card">
+                        <p>PRIORITY SCORE</p>
+                        <h2>{{ item.priority_score }}</h2>
+                    </div>
+
+                    <div class="analytics-card">
+                        <p>DESTINATION PORT</p>
+                        <h2>{{ item.destination_port }}</h2>
+                    </div>
+
+                </div>
+
+                <details class="genai-details">
+
+                    <summary>View AI Analyst Report</summary>
+
+                    <div class="genai-report">
+                        {{ item.analysis }}
+                    </div>
+
+                </details>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p class="muted-text">
+            AI-generated incident analyses are not available.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<section class="panel chart-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">THREAT ANALYTICS</p>
+            <h2>Severity Comparison</h2>
+        </div>
+    </div>
+
+    <div id="severityChart" class="chart-list"></div>
+
+</section>
+
+
+<section class="panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">THREAT INTELLIGENCE</p>
+            <h2>Threat Intelligence Insights</h2>
+        </div>
+    </div>
+
+    <div class="analytics-grid">
+
+        <div class="analytics-card">
+            <p>DOMINANT SEVERITY</p>
+            <h2>{{ dominant_severity }}</h2>
+            <span>Most frequently detected severity</span>
+        </div>
+
+        <div class="analytics-card">
+            <p>UNRESOLVED INCIDENTS</p>
+            <h2>{{ unresolved_count }}</h2>
+            <span>Open and investigating incidents</span>
+        </div>
+
+        <div class="analytics-card">
+            <p>HIGH SEVERITY RATE</p>
+            <h2>{{ high_percentage }}%</h2>
+            <span>Share of all incidents</span>
+        </div>
+
+    </div>
+
+</section>
+
+        <section class="panel" id="incidents">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">THREAT MANAGEMENT</p>
+            <h2>Recent Incidents</h2>
+        </div>
+
+        <div class="incident-actions">
+            <span class="record-count">
+    <span id="visibleIncidentCount">{{ incidents|length }}</span>
+    / {{ total }} RECORDS
+</span>
+
+            <a href="{{ url_for('add_incident') }}" class="download-report-btn">
+                + Add New Incident
+            </a>
+        </div>
+    </div>
+
+    <div class="filters-bar">
+
+        <div class="search-wrapper">
+    <input
+        type="text"
+        id="incidentSearch"
+        placeholder="Search incidents..."
+    >
+
+    <button type="button" id="clearFilters" class="clear-filters-btn">
+        Clear Filters
+    </button>
+</div>
+
+
+        <select id="ageFilter">
+    <option value="">All Ages</option>
+    <option value="under1">Under 1 Hour</option>
+    <option value="1to24">1–24 Hours</option>
+    <option value="over24">24 Hours+</option>
+</select>
+<select id="escalationFilter">
+    <option value="">All Escalations</option>
+    <option value="escalated">Escalated</option>
+    <option value="normal">Not Escalated</option>
+</select>
+
+        <select id="statusFilter">
+            <option value="">All Statuses</option>
+            <option value="open">Open</option>
+            <option value="investigating">Investigating</option>
+            <option value="resolved">Resolved</option>
+        </select>
+
+        <select id="severityFilter">
+    <option value="">All Severities</option>
+    <option value="high">High</option>
+    <option value="medium">Medium</option>
+    <option value="low">Low</option>
+</select>
+
+        <select id="prioritySort">
+    <option value="">Default Order</option>
+    <option value="high">Highest Priority First</option>
+    <option value="low">Lowest Priority First</option>
+</select>
+
+        <select id="predictionFilter">
+            <option value="">All Predictions</option>
+        </select>
+
+        <select id="analystFilter">
+    <option value="">All Analysts</option>
+    <option value="unassigned">Unassigned</option>
+
+    {% set analysts = incidents | map(attribute='assigned_analyst') | select | unique | list %}
+
+    {% for analyst in analysts %}
+        {% if analyst != 'Unassigned' %}
+            <option value="{{ analyst|lower }}">
+                {{ analyst }}
+            </option>
+        {% endif %}
+    {% endfor %}
+</select>
+
+    </div>
+
+    <div class="table-wrapper">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>INCIDENT ID</th>
+                    <th>CAPTURE SOURCE</th>
+                    <th>DESTINATION PORT</th>
+                    <th>ML PREDICTION</th>
+                    <th>PRIORITY</th>
+                    <th>ASSIGNED ANALYST</th>
+                    <th>INCIDENT AGE</th>
+                    <th>SLA STATUS</th>
+                    <th>ESCALATION</th>
+                    <th>STATUS</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for incident in incidents %}
+
+                <tr
+                    class="incident-row"
+                    data-incident-id="{{ incident['incident_id'] }}"
+                    data-capture="{{ incident['capture']|lower }}"
+                    data-status="{{ incident['status']|lower }}"
+                    data-prediction="{{ incident['rf_prediction']|lower }}"
+                    data-severity="{{ incident['severity']|lower }}"
+                    data-priority="{{ incident['priority_score'] or 0 }}"
+                    onclick="window.location.href='{{ url_for('incident_details', incident_id=incident['incident_id']) }}'"
+                    style="cursor: pointer;"
+                >
+
+                    <td>#{{ incident['incident_id'] }}</td>
+
+                    <td class="capture-name">
+                        {% if incident['incident_source'] == 'Manual' %}
+                            Manual Entry
+                        {% else %}
+                            {{ incident['capture'] or 'N/A' }}
+                        {% endif %}
+                    </td>
+
+                    <td>{{ incident['destination_port'] }}</td>
+
+                    <td>
+                        <span class="prediction prediction-{{ incident['rf_prediction']|lower }}">
+                            {{ incident['rf_prediction'] }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="priority priority-{{ incident['severity']|lower }}">
+                            {{ incident['severity'] }}
+                        </span>
+                    </td>
+
+                    <td>
+    <span class="assigned-analyst-cell">
+        {{ incident['assigned_analyst'] or 'Unassigned' }}
+    </span>
+</td>
+
+<td>
+    {% if incident['status'] != 'Resolved' and incident['created_at'] %}
+        <span class="incident-age"
+              data-created="{{ incident['created_at'] }}">
+            Calculating...
+        </span>
+    {% else %}
+        <span class="incident-age resolved-age">
+            —
+        </span>
+    {% endif %}
+</td>
+<td>
+    {% if incident['status'] != 'Resolved' and incident['created_at'] %}
+        <span class="sla-indicator"
+              data-created="{{ incident['created_at'] }}"
+              data-severity="{{ incident['severity'] }}">
+            Calculating...
+        </span>
+    {% else %}
+        <span class="sla-indicator sla-resolved">
+            —
+        </span>
+    {% endif %}
+</td>
+<td>
+    {% if incident['status'] != 'Resolved' and incident['severity'] == 'HIGH' %}
+        <span class="escalation-indicator"
+              data-severity="{{ incident['severity'] }}"
+              data-created="{{ incident['created_at'] }}">
+            Checking...
+        </span>
+    {% else %}
+        <span class="escalation-neutral">—</span>
+    {% endif %}
+</td>
+
+<td>
+    <span class="status status-{{ incident['status']|lower }}">
+        {{ incident['status'] }}
+    </span>
+</td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="10">No incidents available.</td>
+                </tr>
+
+                {% endfor %}
+
+                <tr id="noMatchingIncidents" hidden>
+                    <td colspan="10">No matching incidents found.</td>
+                </tr>
+
+            </tbody>
+        </table>
+
+    </div>
+
+</section>
+        <section class="panel" id="reports">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">SECURITY REPORTING</p>
+            <h2>Incident Reports</h2>
+        </div>
+
+        <span class="record-count">PDF REPORT</span>
+    </div>
+
+    <p>
+        View and download the AI-generated incident analysis report
+        containing threat detection results and investigation details.
+    </p>
+
+    <div class="report-actions">
+        <a href="{{ url_for('download_report') }}"
+           class="download-report-btn">
+            Download PDF Report
+        </a>
+        <a href="{{ url_for('download_incidents_csv') }}"
+   class="download-report-btn">
+    Export Incident Records (CSV)
+</a>
+    </div>
+
+</section>
+
+        <footer>
+            AI-Assisted Log Anomaly Detector & Incident Triage Dashboard
+            <span>LOCAL ENVIRONMENT · FLASK</span>
+        </footer>
+
+    </main>
+
+</body>
+</html>

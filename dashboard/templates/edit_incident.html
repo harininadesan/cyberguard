@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Incident | CyberGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-icon">⬡</span>
+            <div>
+                <h2>CYBERGUARD</h2>
+                <small>SECURITY OPERATIONS</small>
+            </div>
+        </div>
+
+        <p class="menu-label">WORKSPACE</p>
+
+        <nav>
+            <a href="/" class="nav-link">▦ Dashboard</a>
+            <a href="/#incidents" class="nav-link active">◈ Incidents</a>
+            <a href="/#reports" class="nav-link">▤ Reports</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            Local Detection System
+            <small>System Online</small>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">INCIDENT MANAGEMENT / EDIT</p>
+                <h1>Edit Incident #{{ incident['incident_id'] }}</h1>
+            </div>
+
+            <a href="{{ url_for('incident_details', incident_id=incident['incident_id']) }}"
+               class="back-button">
+                ← Back to Incident
+            </a>
+        </header>
+
+        <section class="welcome">
+            <div>
+                <p class="eyebrow">INCIDENT MANAGEMENT</p>
+                <h2>Update Incident Information</h2>
+                <p>Modify incident details and save your changes.</p>
+            </div>
+            <div class="welcome-icon">⌘</div>
+        </section>
+
+        <section class="panel">
+
+            <form method="POST"
+      action="{{ url_for('edit_incident', incident_id=incident['incident_id']) }}"
+      class="incident-form">
+
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label>Incident Title</label>
+                <input type="text" name="incident_title"
+                       value="{{ incident['incident_title'] or '' }}" required>
+
+                <label>Description</label>
+                <textarea name="description" rows="4" required>{{ incident['description'] or '' }}</textarea>
+
+                <label>Source IP</label>
+                <input type="text" name="source_ip"
+                       value="{{ incident['source_ip'] or '' }}">
+
+                <label>Destination IP</label>
+                <input type="text" name="destination_ip"
+                       value="{{ incident['destination_ip'] or '' }}">
+
+                <label>Destination Port</label>
+                <input type="number" name="destination_port"
+                       min="1" max="65535"
+                       value="{{ incident['destination_port'] or '' }}">
+
+                <label>Incident Category</label>
+                <select name="incident_category" required>
+                    {% for category in [
+                        'Brute Force',
+                        'Suspicious Network Traffic',
+                        'Web Attack',
+                        'Malware',
+                        'Unauthorized Access',
+                        'Data Exfiltration',
+                        'Other'
+                    ] %}
+                        <option value="{{ category }}"
+                            {% if incident['incident_category'] == category %}selected{% endif %}>
+                            {{ category }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <label>Severity</label>
+                <select name="severity" required>
+                    {% for level in ['LOW', 'MEDIUM', 'HIGH'] %}
+                        <option value="{{ level }}"
+                            {% if incident['severity'] == level %}selected{% endif %}>
+                            {{ level }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <label>Priority Score</label>
+                <input type="number" name="priority_score"
+                       min="0" max="100" step="0.1"
+                       value="{{ incident['priority_score'] }}" required>
+
+                <label>Detection Evidence</label>
+                <textarea name="detection_evidence" rows="4">{{ incident['detection_evidence'] or '' }}</textarea>
+
+                <label>Recommended Action</label>
+                <textarea name="recommended_action" rows="4">{{ incident['recommended_action'] or '' }}</textarea>
+
+                <button type="submit" class="update-button">
+                    Save Changes
+                </button>
+
+                <a href="{{ url_for('incident_details', incident_id=incident['incident_id']) }}"
+                   class="back-button">
+                    Cancel
+                </a>
+
+            </form>
+
+        </section>
+
+        <footer>
+            AI-Assisted Log Anomaly Detector
+            <span>INCIDENT MANAGEMENT</span>
+        </footer>
+
+    </main>
+
+</body>
+</html>
